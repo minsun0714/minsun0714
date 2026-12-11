@@ -1,5 +1,6 @@
-﻿const byId = id => document.getElementById(id);
+const byId = id => document.getElementById(id);
 const records = new Map();
+const markdown = window.markdownit({html: false, breaks: true});
 const today = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
 let selected;
 function element(tag, text) {
@@ -38,10 +39,17 @@ function render() {
   byId('stats').textContent = '풀이한 날 ' + active + '일　·　총 ' + total + '문제';
   const list = byId('cards');
   list.replaceChildren();
-  cards.forEach(([title,summary],i) => {
+  cards.forEach(([title,summary,body],i) => {
     const card = document.createElement('article');
     card.append(element('small','문제 ' + (i+1)), element('h3',title || '공개 요약 없는 퀴즈'));
-    if (summary) card.append(element('p',summary));
+    if (body) {
+      const content = document.createElement('div');
+      content.className = 'question';
+      content.innerHTML = markdown.render(body);
+      card.append(content);
+    } else if (summary) {
+      card.append(element('p',summary));
+    }
     list.append(card);
   });
   if (!cards.length) list.append(element('p','이날은 기록된 퀴즈가 없어요.'));
@@ -61,8 +69,8 @@ async function start() {
   const [events, legacy] = await Promise.all([load('quiz-events.tsv'), load('quiz-days.txt')]);
   for (const date of legacy.split(/\r?\n/)) add(date.trim(), []);
   for (const line of events.split(/\r?\n/)) {
-    const [date,,title,summary] = line.split('\t');
-    add(date,[title,summary]);
+    const [date,,title,summary,encoded] = line.split('\t');
+    add(date,[title,summary,encoded ? JSON.parse(encoded) : undefined]);
   }
   byId('week').append(...[...'일월화수목금토'].map(day=>element('span',day)));
   selected = [...records.keys()].sort().pop() || today;

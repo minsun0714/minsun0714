@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 const repo = 'minsun0714/minsun0714';
@@ -47,7 +48,7 @@ function dayPage(date, rows, count) {
   const escape = text => text.replace(/[^\p{L}\p{M}\p{N} ]/gu, ch => '&#' + ch.codePointAt(0) + ';');
   cards.forEach(([, , title, summary], index) => {
     lines.push('', '<table><tbody><tr><td>', '<sub>문제 ' + (index + 1) + '</sub>',
-      '<h3>' + escape(title) + '</h3>', '<p>' + escape(summary) + '</p>', '</td></tr></tbody></table>');
+      '<h3>' + escape(title) + '</h3>', '<p>' + (summary ? escape(summary) : '<a href="https://minsun0714.github.io/minsun0714/">퀴즈 달력에서 문제 본문 보기</a>') + '</p>', '</td></tr></tbody></table>');
   });
   if (count > cards.length) lines.push('', '공개 요약 없이 기록된 퀴즈 ' + (count - cards.length) + '문제');
   return lines.join('\n') + '\n';
@@ -111,11 +112,17 @@ function render(readme, rows, counts, today) {
   for (const [date, count] of counts) files['quiz/' + date + '.md'] = dayPage(date, rows, count);
   return files;
 }
-const [, , id, suppliedDay, title, summary, ...extra] = process.argv;
-if (extra.length || (title !== undefined && (!title.trim() || !summary?.trim()
-    || /[\x00-\x1f\x7f]/.test(title + summary)))) {
-  throw new Error('Supply both public title and anonymized question summary as single-line text.');
+const [, , id, suppliedDay, title, argument, ...extra] = process.argv;
+// The issuing bot passes the public question exactly as shown, before answers or grading.
+// node quiz-streak.mjs ID YYYY-MM-DD TITLE --body-file question.md  (use - for stdin)
+const fileMode = argument === '--body-file';
+if (extra.length !== (fileMode ? 1 : 0)) throw Error('Unexpected arguments; use TITLE --body-file FILE.');
+const body = fileMode ? readFileSync(extra[0] === '-' ? 0 : extra[0], 'utf8') : argument;
+if (title !== undefined && (!title.trim() || /[\x00-\x1f\x7f]/.test(title) || !body?.trim())) {
+  throw Error('Supply a public title and question text.');
 }
+const fullBody = fileMode || /[\r\n\t]/.test(body ?? '');
+const encoded = fullBody ? JSON.stringify(body) : undefined;
 const today = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
 }).format(new Date());
@@ -164,13 +171,17 @@ for (let attempt = 1; attempt <= 8; attempt++) {
   const events = read('quiz-events.tsv');
   const rows = events.trim() ? events.trim().split(/\r?\n/).map(line => line.split('\t')) : [];
   const existing = rows.find(row => row[1] === id);
-  if (existing && (existing[2] || !title)) {
+  if (existing && (existing[4] || (!encoded && (existing[2] || !title)))) {
     console.log('Already recorded '+id+' on '+existing[0]+' at '+head);
     break;
   }
 
   const row = existing ?? [day, id];
-  if (title) row.push(title.trim(), summary.trim());
+  if (title && !row[2]) {
+    row[2] = title.trim();
+    row[3] = fullBody ? '' : body.trim();
+  }
+  if (encoded) row[4] = encoded;
   if (!existing) rows.push(row);
   const counts = new Map();
   function count(date) { counts.set(date, (counts.get(date) ?? 0) + 1); }

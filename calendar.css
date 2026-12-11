@@ -25,3 +25,13 @@ footer { border-top: 1px solid #e2e7ee; margin-top: 16px; padding-top: 12px; col
 article { padding: 20px 24px; margin-bottom: 10px; overflow-wrap: anywhere; word-break: keep-all }
 article h3 { margin: 5px 0; font-size: 19px }
 article p { color: #48586d; line-height: 1.7 }
+
+.question { line-height: 1.7; min-width: 0 }
+.question > * { margin-block: .75em }
+.question pre, .question table { display: block; max-width: 100%; overflow-x: auto }
+.question pre { background: #eff3f8; padding: 14px; border-radius: 8px; white-space: pre }
+.question code { font-family: ui-monospace, monospace; font-size: .92em }
+.question table { border-collapse: collapse }
+.question th, .question td { border: 1px solid #d6deea; padding: .4em .7em; text-align: start }
+.question th { background: #f2f5fa }
+.question img { max-width: 100%; height: auto }
