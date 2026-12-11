@@ -1,7 +1,45 @@
 import { execFileSync } from 'node:child_process';
+const startMarker = '<!-- quiz-calendar:start -->';
+const endMarker = '<!-- quiz-calendar:end -->';
+
+function profileCalendar(readme, counts) {
+  const months = [...new Set([...counts.keys()].map(date => date.slice(0, 7)))].sort().reverse();
+  const lines = [startMarker, '## 퀴즈 풀이 달력'];
+  for (const month of months) {
+    const first = new Date(month + '-01T00:00:00Z');
+    const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+    lines.push('', '### ' + month, '', '| 일 | 월 | 화 | 수 | 목 | 금 | 토 |', '|---|---|---|---|---|---|---|');
+    const cells = Array(first.getUTCDay()).fill('');
+    for (let day = 1; day <= last; day++) {
+      const date = month + '-' + String(day).padStart(2, '0');
+      const count = counts.get(date);
+      cells.push(count ? '[' + day + '일·' + count + '문제](https://github.com/minsun0714/minsun0714/blob/main/quiz/' + date + '.md "' + date + ' · ' + count + '문제")' : String(day));
+    }
+    while (cells.length % 7) cells.push('');
+    while (cells.length) lines.push('| ' + cells.splice(0, 7).join(' | ') + ' |');
+  }
+  lines.push(endMarker);
+  const section = /<!-- quiz-calendar:start -->[\s\S]*?<!-- quiz-calendar:end -->|!\[Yearly quiz activity calendar\]\(\.\/quiz-calendar\.svg\)/;
+  if (!section.test(readme)) throw new Error('Quiz calendar section missing from README');
+  return readme.replace(section, () => lines.join('\n'));
+}
+
+function dayPage(date, rows, count) {
+  const lines = ['# ' + date + ' · 퀴즈 ' + count + '문제'];
+  const escape = text => text.replace(/[^\p{L}\p{N}\p{M} ]/gu, char => '&#' + char.codePointAt(0) + ';');
+  const cards = rows.filter(row => row[0] === date && row[2]);
+  for (const [, , title, summary] of cards) lines.push('', '## ' + escape(title), '', escape(summary));
+  if (count > cards.length) lines.push('', '공개 요약 없이 기록된 퀴즈 ' + (count - cards.length) + '문제');
+  return lines.join('\n') + '\n';
+}
+
 
 const repo = 'minsun0714/minsun0714';
-const [, , id, suppliedDay] = process.argv;
+const [, , id, suppliedDay, title, summary, ...extra] = process.argv;
+if (extra.length || (title !== undefined && (!title.trim() || !summary?.trim()
+    || /[\x00-\x1f\x7f]/.test(title + summary)))) {
+  throw new Error('Supply both public title and anonymized question summary as single-line text.');
+}
 const today = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
 }).format(new Date());
@@ -50,11 +88,14 @@ for (let attempt = 1; attempt <= 8; attempt++) {
   const events = read('quiz-events.tsv');
   const rows = events.trim() ? events.trim().split(/\r?\n/).map(line => line.split('\t')) : [];
   const existing = rows.find(row => row[1] === id);
-  if (existing) {
+  if (existing && (existing[2] || !title)) {
     console.log('Already recorded '+id+' on '+existing[0]+' at '+head);
     break;
   }
-  rows.push([day, id]);
+  const recordedDay = existing?.[0] ?? day;
+  const row = existing ?? [day, id];
+  if (title) row.push(title.trim(), summary.trim());
+  if (!existing) rows.push(row);
   const counts = new Map();
   function count(date) { counts.set(date, (counts.get(date) ?? 0) + 1); }
   for (const line of read('quiz-days.txt').split(/\r?\n/)) {
@@ -63,6 +104,8 @@ for (let attempt = 1; attempt <= 8; attempt++) {
   rows.forEach(([date]) => count(date));
   const year = Number(today.slice(0,4));
   const files = {'quiz-events.tsv': rows.map(row => row.join('\t')).join('\n')+'\n',
+    'README.md': profileCalendar(read('README.md'), counts),
+    ['quiz/'+recordedDay+'.md']: dayPage(recordedDay, rows, counts.get(recordedDay)),
     'quiz-calendar.svg': calendar(counts, year)};
   const input = {branch:{repositoryNameWithOwner:repo,branchName:'main'},expectedHeadOid:head,
     message:{headline:'Record quiz activity for '+day},fileChanges:{additions:Object.entries(files)
