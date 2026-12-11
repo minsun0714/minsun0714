@@ -2,11 +2,17 @@
 <!-- quiz-calendar:start -->
 ## 퀴즈 풀이 달력
 
-![ 2026년 12월 · 4문제](https://raw.githubusercontent.com/minsun0714/minsun0714/main/quiz/months/2026-12.svg)
+### 2026년 12월
+
+1일 동안 4문제
+
+| 일 | 월 | 화 | 수 | 목 | 금 | 토 |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+|  |  | 1 | 2 | 3 | 4 | 5 |
+| 6 | 7 | 8 | 9 | 10 | **[11](https://github.com/minsun0714/minsun0714/blob/main/quiz/2026-12-11.md "2026-12-11 퀴즈 4문제")** | 12 |
+| 13 | 14 | 15 | 16 | 17 | 18 | 19 |
+| 20 | 21 | 22 | 23 | 24 | 25 | 26 |
+| 27 | 28 | 29 | 30 | 31 |  |  |
 
 [← 이전 달](https://github.com/minsun0714/minsun0714/blob/main/quiz/months/2026-11.md)
-
-### 날짜별 퀴즈
-
-[11일 · 4문제](https://github.com/minsun0714/minsun0714/blob/main/quiz/2026-12-11.md)
 <!-- quiz-calendar:end -->
