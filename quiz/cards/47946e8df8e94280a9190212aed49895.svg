@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="476" height="155" viewBox="0 0 476 155" font-family="system-ui, Malgun Gothic, sans-serif" fill="#21334b"><title>프로젝트 삭제 롤백과 첨부 파일</title><rect x=".5" y=".5" width="475" height="154" rx="14" fill="#fcfdff" stroke="#cbd5e3"/>
+<path d="M0 28H10" stroke="#2856b5" stroke-width="4"/>
+<text x="23" y="33" font-size="15" fill="#2856b5">문제 4</text>
+<text x="23" y="65" font-size="23" font-weight="700">프로젝트 삭제 롤백과 첨부 파일</text>
+<text x="23" y="101" font-size="18" fill="#40506a">DB 롤백 후 첨부 목록과 디스크 파일의 상태를</text>
+<text x="23" y="129" font-size="18" fill="#40506a">예측하고 파일 삭제 시점을 설계한다.</text>
+</svg>
