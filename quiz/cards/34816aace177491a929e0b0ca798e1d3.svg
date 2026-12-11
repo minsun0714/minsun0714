@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="476" height="183" viewBox="0 0 476 183" font-family="system-ui, Malgun Gothic, sans-serif" fill="#21334b"><title>API 재배포와 DNS 캐시</title><rect x=".5" y=".5" width="475" height="182" rx="14" fill="#fcfdff" stroke="#cbd5e3"/>
+<path d="M0 28H10" stroke="#2856b5" stroke-width="4"/>
+<text x="23" y="33" font-size="15" fill="#2856b5">문제 3</text>
+<text x="23" y="65" font-size="23" font-weight="700">API 재배포와 DNS 캐시</text>
+<text x="23" y="101" font-size="18" fill="#40506a">컨테이너 주소가 바뀌었을 때 DNS 캐시 만료</text>
+<text x="23" y="129" font-size="18" fill="#40506a">전후의 API 요청 결과와 정적 파일 요청의</text>
+<text x="23" y="157" font-size="18" fill="#40506a">처리 경로를 설명한다.</text>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="476" height="211" viewBox="0 0 476 211" font-family="system-ui, Malgun Gothic, sans-serif" fill="#21334b"><title>마지막 한 자리와 동시 수강 신청</title><rect x=".5" y=".5" width="475" height="210" rx="14" fill="#fcfdff" stroke="#cbd5e3"/>
+<path d="M0 28H10" stroke="#2856b5" stroke-width="4"/>
+<text x="23" y="33" font-size="15" fill="#2856b5">문제 2</text>
+<text x="23" y="65" font-size="23" font-weight="700">마지막 한 자리와 동시 수강 신청</text>
+<text x="23" y="101" font-size="18" fill="#40506a">한 자리 남은 강의에 두 학생이 동시에 신청해 둘</text>
+<text x="23" y="129" font-size="18" fill="#40506a">다 잔여 좌석을 1로 읽었다. 한 건만 승인하고</text>
+<text x="23" y="157" font-size="18" fill="#40506a">좌석 차감과 신청 기록을 일치시키려면</text>
+<text x="23" y="185" font-size="18" fill="#40506a">트랜잭션에서 무엇을 보장해야 할까?</text>
+</svg>
