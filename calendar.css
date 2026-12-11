@@ -1,0 +1,27 @@
+﻿* { box-sizing: border-box }
+body { margin: 0; color: #202e45; background: #f4f6fa; font: 16px/1.55 system-ui, "Malgun Gothic", sans-serif }
+main { max-width: 680px; margin: auto; padding: 36px clamp(14px,4vw,32px) 72px }
+header a { color: #4c6078; text-decoration: none }
+h1 { margin: 12px 0 24px; font-size: clamp(28px,5vw,40px); letter-spacing: -.055em }
+h2,h3,p { margin: 0 }
+h2 { font-size: 22px; letter-spacing: -.04em }
+.calendar, article { background: white; border: 1px solid #dce2eb; border-radius: 18px }
+.calendar { padding: clamp(12px,3vw,24px) }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+nav { display: flex; gap: 6px }
+button { font: inherit; color: inherit; border: 0; background: transparent; cursor: pointer }
+nav button { border-radius: 50%; background: #f1f4f9; width: 40px; height: 40px; font-size: 24px; line-height: 1 }
+button:disabled { opacity: .35; cursor: default }
+.grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); text-align: center }
+#week { color: #627184; font-size: 14px; margin: 18px 0 5px }
+#days button { position: relative; margin: 2px auto; width: min(100%,44px); height: 44px; border-radius: 50%; font-variant-numeric: tabular-nums }
+#days button:hover { background: #eaf0fc }
+#days button.active::after { content: ""; position: absolute; left: calc(50% - 2px); bottom: 4px; width: 4px; height: 4px; border-radius: 50%; background: currentColor }
+#days button[aria-pressed=true] { background: #2557b5; color: white; font-weight: 700 }
+button:focus-visible, a:focus-visible { outline: 3px solid #5587de; outline-offset: 2px }
+footer { border-top: 1px solid #e2e7ee; margin-top: 16px; padding-top: 12px; color: #50617a; font-size: 14px }
+.list-head { margin: 28px 0 14px }
+#count, article small { color: #345e9d; font-weight: 650 }
+article { padding: 20px 24px; margin-bottom: 10px; overflow-wrap: anywhere; word-break: keep-all }
+article h3 { margin: 5px 0; font-size: 19px }
+article p { color: #48586d; line-height: 1.7 }

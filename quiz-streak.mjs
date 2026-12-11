@@ -63,7 +63,10 @@ function render(readme, rows, counts, today) {
     if (month === newest) {
       const section = /<!-- quiz-calendar:start -->[\s\S]*?<!-- quiz-calendar:end -->|!\[Yearly quiz activity calendar\]\(\.\/quiz-calendar\.svg\)/;
       if (!section.test(readme)) throw new Error('Quiz calendar section missing from README');
-      files['README.md'] = readme.replace(section, () => [startMarker, page, endMarker].join('\n'));
+      const latest = [...counts.keys()].sort().pop();
+      const profile = ['## 퀴즈 풀이 달력', latest && '최근 풀이 날짜 · ' + latest,
+        '[퀴즈 달력 열기](https://minsun0714.github.io/minsun0714/)'].filter(Boolean).join('\n\n');
+      files['README.md'] = readme.replace(section, () => [startMarker, profile, endMarker].join('\n'));
     }
   }
   for (const [date, count] of counts) files['quiz/' + date + '.md'] = dayPage(date, rows, count);
