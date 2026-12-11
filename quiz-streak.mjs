@@ -52,6 +52,41 @@ function dayPage(date, rows, count) {
   if (count > cards.length) lines.push('', '공개 요약 없이 기록된 퀴즈 ' + (count - cards.length) + '문제');
   return lines.join('\n') + '\n';
 }
+function profilePreview(month, counts) {
+  const first = new Date(month + '-01T00:00:00Z');
+  const offset = first.getUTCDay();
+  const days = new Date(Date.parse(shiftMonth(month, 1) + '-01') - 86400000).getUTCDate();
+  const dates = Array.from({length: days}, (_, i) => month + '-' + String(i + 1).padStart(2, '0'));
+  const active = dates.filter(date => counts.has(date));
+  const total = active.reduce((sum, date) => sum + counts.get(date), 0);
+  const height = 145 + Math.ceil((days + offset) / 7) * 47;
+  const label = first.getUTCFullYear() + '년 ' + (first.getUTCMonth() + 1) + '월';
+  const svg = [sheet(height, label),
+    '<path d="M25 81H451" stroke="#cbd5e3"/>',
+    `<text x="24" y="37" font-size="15" fill="#506078">${first.getUTCFullYear()}년</text>`,
+    `<text x="22" y="69" font-size="35" font-weight="750">${first.getUTCMonth() + 1}월</text>`,
+    `<text x="452" y="64" text-anchor="end" font-size="17">${active.length}일 동안 ${total}문제</text>`];
+  [...'일월화수목금토'].forEach((name, i) => svg.push(`<text x="${46 + i * 64}" y="112" text-anchor="middle" fill="#53647a" font-size="16">${name}</text>`));
+  dates.forEach((date, i) => {
+    const pos = offset + i;
+    const x = 46 + pos % 7 * 64;
+    const y = 148 + Math.floor(pos / 7) * 47;
+    if (counts.has(date)) {
+      svg.push(`<g transform="translate(${x} ${y - 6}) rotate(-8)"><ellipse rx="23" ry="17" fill="#e7efff"/><path d="M13 -14C-10 -24 -29 -9 -21 8C-13 22 18 18 22 4C26 -8 15 -16 2 -16" fill="none" stroke="#2856b5" stroke-width="2.5" stroke-linecap="round"/></g>`);
+    }
+    svg.push(`<text x="${x}" y="${y}" text-anchor="middle" font-size="19">${i + 1}</text>`);
+  });
+  return svg.concat('</svg>', '').join('\n');
+}
+
+function xml(text) {
+  return text.replace(/[&<>"']/g, char => '&#' + char.codePointAt(0) + ';');
+}
+
+function sheet(height, title) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="476" height="${height}" viewBox="0 0 476 ${height}" font-family="system-ui, Malgun Gothic, sans-serif" fill="#21334b"><title>${xml(title)}</title><rect x=".5" y=".5" width="475" height="${height - 1}" rx="14" fill="#fcfdff" stroke="#cbd5e3"/>`;
+}
+
 function render(readme, rows, counts, today) {
   const newest = today.slice(0, 7);
   const oldest = [shiftMonth(newest, -1), ...[...counts.keys()].map(date => date.slice(0, 7))].sort()[0];
@@ -64,8 +99,12 @@ function render(readme, rows, counts, today) {
       const section = /<!-- quiz-calendar:start -->[\s\S]*?<!-- quiz-calendar:end -->|!\[Yearly quiz activity calendar\]\(\.\/quiz-calendar\.svg\)/;
       if (!section.test(readme)) throw new Error('Quiz calendar section missing from README');
       const latest = [...counts.keys()].sort().pop();
-      const profile = ['## 퀴즈 풀이 달력', latest && '최근 풀이 날짜 · ' + latest,
-        '[퀴즈 달력 열기](https://minsun0714.github.io/minsun0714/)'].filter(Boolean).join('\n\n');
+      const previewMonth = (latest || today).slice(0, 7);
+      const previewPath = 'quiz/months/' + previewMonth + '.svg';
+      files[previewPath] = profilePreview(previewMonth, counts);
+      const label = previewMonth + ' 퀴즈 달력 열기' + (latest ? ' · 최근 풀이 ' + latest : '');
+      const profile = '## 퀴즈 풀이 달력\n\n[![' + label + '](https://raw.githubusercontent.com/' +
+        repo + '/main/' + previewPath + ')](https://minsun0714.github.io/minsun0714/)';
       files['README.md'] = readme.replace(section, () => [startMarker, profile, endMarker].join('\n'));
     }
   }
