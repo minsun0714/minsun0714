@@ -1,40 +1,73 @@
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+const repo = 'minsun0714/minsun0714';
+const root = 'https://github.com/' + repo + '/blob/main/';
 const startMarker = '<!-- quiz-calendar:start -->';
 const endMarker = '<!-- quiz-calendar:end -->';
 
-function profileCalendar(readme, counts) {
-  const months = [...new Set([...counts.keys()].map(date => date.slice(0, 7)))].sort().reverse();
-  const lines = [startMarker, '## 퀴즈 풀이 달력'];
-  for (const month of months) {
-    const first = new Date(month + '-01T00:00:00Z');
-    const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
-    lines.push('', '### ' + month, '', '| 일 | 월 | 화 | 수 | 목 | 금 | 토 |', '|---|---|---|---|---|---|---|');
-    const cells = Array(first.getUTCDay()).fill('');
-    for (let day = 1; day <= last; day++) {
-      const date = month + '-' + String(day).padStart(2, '0');
-      const count = counts.get(date);
-      cells.push(count ? '[' + day + '일·' + count + '문제](https://github.com/minsun0714/minsun0714/blob/main/quiz/' + date + '.md "' + date + ' · ' + count + '문제")' : String(day));
-    }
-    while (cells.length % 7) cells.push('');
-    while (cells.length) lines.push('| ' + cells.splice(0, 7).join(' | ') + ' |');
-  }
-  lines.push(endMarker);
-  const section = /<!-- quiz-calendar:start -->[\s\S]*?<!-- quiz-calendar:end -->|!\[Yearly quiz activity calendar\]\(\.\/quiz-calendar\.svg\)/;
-  if (!section.test(readme)) throw new Error('Quiz calendar section missing from README');
-  return readme.replace(section, () => lines.join('\n'));
+function shiftMonth(month, delta) {
+  const date = new Date(month + '-01T00:00:00Z');
+  date.setUTCMonth(date.getUTCMonth() + delta);
+  return date.toISOString().slice(0, 7);
+}
+
+function monthFiles(month, counts, oldest, newest) {
+  const first = new Date(month + '-01T00:00:00Z');
+  const offset = first.getUTCDay();
+  const days = new Date(Date.parse(shiftMonth(month, 1) + '-01') - 86400000).getUTCDate();
+  const dates = Array.from({length: days}, (_, i) => month + '-' + String(i + 1).padStart(2, '0'));
+  const active = dates.filter(date => counts.has(date));
+  const total = active.reduce((sum, date) => sum + counts.get(date), 0);
+  const height = 119 + Math.ceil((days + offset) / 7) * 45;
+  const label = first.getUTCFullYear() + '년 ' + (first.getUTCMonth() + 1) + '월';
+  const svg = [`<svg xmlns="http://www.w3.org/2000/svg" width="560" height="${height}" viewBox="0 0 560 ${height}" font-family="sans-serif">`,
+    `<title>${label} 퀴즈 달력</title><rect width="560" height="${height}" rx="20" fill="#152d32"/>`,
+    `<text x="28" y="49" font-size="28" font-weight="700" fill="#effaf5">${label}</text>`,
+    `<text x="532" y="48" text-anchor="end" font-size="15" fill="#a4e5cd">풀이 ${active.length}일 · ${total}문제</text>`];
+  [...'일월화수목금토'].forEach((name, i) => svg.push(`<text x="${58 + i * 74}" y="89" text-anchor="middle" fill="#b3c9c8" font-size="14">${name}</text>`));
+  dates.forEach((date, i) => {
+    const pos = offset + i;
+    const x = 26 + pos % 7 * 74;
+    const y = 102 + Math.floor(pos / 7) * 45;
+    const filled = counts.has(date);
+    svg.push(`<rect x="${x}" y="${y}" width="64" height="37" rx="10" fill="${filled ? '#99ebc7' : '#213e43'}"/>`,
+      `<text x="${x + 32}" y="${y + 24}" text-anchor="middle" font-size="17" fill="${filled ? '#123e35' : '#dfebe9'}">${i + 1}</text>`);
+  });
+  const nav = [];
+  if (month > oldest) nav.push('[← 이전 달](' + root + 'quiz/months/' + shiftMonth(month, -1) + '.md)');
+  if (month < newest) nav.push('[다음 달 →](' + root + 'quiz/months/' + shiftMonth(month, 1) + '.md)');
+  const links = active.reverse().map(date => '[' + Number(date.slice(-2)) + '일 · ' + counts.get(date) + '문제](' + root + 'quiz/' + date + '.md)');
+  const body = [nav.join('　·　'), '![ ' + label + ' · ' + total + '문제](https://raw.githubusercontent.com/' + repo + '/main/quiz/months/' + month + '.svg)', '### 날짜별 퀴즈', links.join('　·　') || '이달에 기록된 퀴즈가 없습니다.'].filter(Boolean).join('\n\n');
+  return {body, svg: svg.concat('</svg>', '').join('\n')};
 }
 
 function dayPage(date, rows, count) {
-  const lines = ['# ' + date + ' · 퀴즈 ' + count + '문제'];
-  const escape = text => text.replace(/[^\p{L}\p{N}\p{M} ]/gu, char => '&#' + char.codePointAt(0) + ';');
+  const escape = text => text.replace(/[&<>"']/g, char => '&#' + char.codePointAt(0) + ';');
   const cards = rows.filter(row => row[0] === date && row[2]);
-  for (const [, , title, summary] of cards) lines.push('', '## ' + escape(title), '', escape(summary));
+  const lines = ['[← ' + date.slice(0, 7) + ' 달력](' + root + 'quiz/months/' + date.slice(0, 7) + '.md)', '', '# ' + date + ' · 퀴즈 ' + count + '문제'];
+  cards.forEach(([, , title, summary], i) => lines.push('', '<table><tbody><tr><td>', '<sub>퀴즈 ' + String(i + 1).padStart(2, '0') + '</sub>', '<h3>' + escape(title) + '</h3>', '<p>' + escape(summary) + '</p>', '</td></tr></tbody></table>'));
   if (count > cards.length) lines.push('', '공개 요약 없이 기록된 퀴즈 ' + (count - cards.length) + '문제');
   return lines.join('\n') + '\n';
 }
 
-
-const repo = 'minsun0714/minsun0714';
+function render(readme, rows, counts, today) {
+  const newest = today.slice(0, 7);
+  const oldest = [shiftMonth(newest, -1), ...[...counts.keys()].map(date => date.slice(0, 7))].sort()[0];
+  const files = {};
+  for (let month = oldest; month <= newest; month = shiftMonth(month, 1)) {
+    const {body, svg} = monthFiles(month, counts, oldest, newest);
+    files['quiz/months/' + month + '.svg'] = svg;
+    const page = '## 퀴즈 풀이 달력\n\n' + body;
+    files['quiz/months/' + month + '.md'] = page + '\n';
+    if (month === newest) {
+      const section = /<!-- quiz-calendar:start -->[\s\S]*?<!-- quiz-calendar:end -->|!\[Yearly quiz activity calendar\]\(\.\/quiz-calendar\.svg\)/;
+      if (!section.test(readme)) throw new Error('Quiz calendar section missing from README');
+      files['README.md'] = readme.replace(section, () => [startMarker, page, endMarker].join('\n'));
+    }
+  }
+  for (const [date, count] of counts) files['quiz/' + date + '.md'] = dayPage(date, rows, count);
+  return files;
+}
 const [, , id, suppliedDay, title, summary, ...extra] = process.argv;
 if (extra.length || (title !== undefined && (!title.trim() || !summary?.trim()
     || /[\x00-\x1f\x7f]/.test(title + summary)))) {
@@ -92,7 +125,7 @@ for (let attempt = 1; attempt <= 8; attempt++) {
     console.log('Already recorded '+id+' on '+existing[0]+' at '+head);
     break;
   }
-  const recordedDay = existing?.[0] ?? day;
+
   const row = existing ?? [day, id];
   if (title) row.push(title.trim(), summary.trim());
   if (!existing) rows.push(row);
@@ -104,11 +137,14 @@ for (let attempt = 1; attempt <= 8; attempt++) {
   rows.forEach(([date]) => count(date));
   const year = Number(today.slice(0,4));
   const files = {'quiz-events.tsv': rows.map(row => row.join('\t')).join('\n')+'\n',
-    'README.md': profileCalendar(read('README.md'), counts),
-    ['quiz/'+recordedDay+'.md']: dayPage(recordedDay, rows, counts.get(recordedDay)),
+    ...render(read('README.md'), rows, counts, today),
     'quiz-calendar.svg': calendar(counts, year)};
   const input = {branch:{repositoryNameWithOwner:repo,branchName:'main'},expectedHeadOid:head,
     message:{headline:'Record quiz activity for '+day},fileChanges:{additions:Object.entries(files)
+      .filter(([path, content]) => {
+        const blob = createHash('sha1').update('blob ' + Buffer.byteLength(content) + '\0').update(content).digest('hex');
+        return tree.find(entry => entry.path === path)?.sha !== blob;
+      })
       .map(([path, content]) => ({path,contents:Buffer.from(content).toString('base64')}))}};
   try {
     const result = gh(['graphql','--input','-'], JSON.stringify({query:mutation,variables:{input}}));
