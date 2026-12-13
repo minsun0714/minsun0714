@@ -73,12 +73,12 @@ function yearHeatmap(counts, today) {
     const dateStr = date.toISOString().slice(0, 10);
     const n = counts.get(dateStr) ?? 0;
     const emoji = n === 0 ? '⬜' : n <= 2 ? '🟩' : n <= 4 ? '💚' : '🌲';
-    grid[d % 7].push(`<a href="https://minsun0714.github.io/minsun0714/?date=${dateStr}"><sub>${emoji}</sub></a>`);
+    grid[d % 7].push(`<a href="https://minsun0714.github.io/minsun0714/?date=${dateStr}">${emoji}</a>`);
   }
 
-  // 월(1)화(2)수(3)목(4)금(5)토(6)일(0) 순, 공백 열간격(행간격과 동일)
-  const rows = [1,2,3,4,5,6,0].map(dow => grid[dow].join(' ')).join('  \n');
-  return rows;
+  // 월(1)화(2)수(3)목(4)금(5)토(6)일(0) 순. <pre>로 감싸 overflow:auto(가로 스크롤) 적용
+  const rows = [1,2,3,4,5,6,0].map(dow => grid[dow].join(' ')).join('\n');
+  return '<pre>\n' + rows + '\n</pre>';
 }
 
 function render(readme, rows, counts, today) {
