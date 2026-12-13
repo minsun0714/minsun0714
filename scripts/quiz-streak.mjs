@@ -170,8 +170,8 @@ const today = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
 }).format(new Date());
 const day = suppliedDay ?? today;
-if (!/^[0-9a-f]{32}$/.test(id ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(day)
-    || new Date(day).toISOString().slice(0, 10) !== day || day > today) {
+if (!rerenderMode && (!/^[0-9a-f]{32}$/.test(id ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(day)
+    || new Date(day).toISOString().slice(0, 10) !== day || day > today)) {
   throw new Error('Usage: node scripts/quiz-streak.mjs <stable 32 lowercase hex ID> [YYYY-MM-DD in KST]');
 }
 
