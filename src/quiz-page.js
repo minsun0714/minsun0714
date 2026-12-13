@@ -41,6 +41,32 @@ function selectDate(dateStr) {
   renderCards(cards);
 }
 
+function renderYear(year) {
+  byId('selected').textContent = year + '년 퀴즈';
+  byId('count').textContent = '';
+  const list = byId('cards');
+  list.replaceChildren();
+
+  const dates = [...records.keys()].filter(d => d.startsWith(year)).sort();
+  if (!dates.length) { list.append(element('p', '이 연도의 퀴즈 기록이 없어요.')); return; }
+
+  let curMonth = '';
+  for (const dateStr of dates) {
+    const [, m, d] = dateStr.split('-').map(Number);
+    const monthKey = year + '-' + String(m).padStart(2,'0');
+    if (monthKey !== curMonth) {
+      curMonth = monthKey;
+      list.append(element('h3', m + '월'));
+    }
+    const count = (records.get(dateStr) || []).length;
+    const link = document.createElement('a');
+    link.href = '?date=' + dateStr;
+    link.textContent = d + '일 (' + count + '문제)';
+    link.style.display = 'block';
+    list.append(link);
+  }
+}
+
 async function load(path) {
   const response = await fetch(path, {cache: 'no-cache'});
   if (!response.ok) throw Error(path);
@@ -58,18 +84,22 @@ async function start() {
     add(date, [title, summary, encoded ? JSON.parse(encoded) : undefined]);
   }
 
-  // Read ?date=YYYY-MM-DD URL parameter; fall back to most recent quiz date
   const params = new URLSearchParams(location.search);
+  const paramYear = params.get('year');
   const paramDate = params.get('date');
-  const mostRecent = [...records.keys()].sort().pop();
-  const dateStr = (paramDate && /^\d{4}-\d{2}-\d{2}$/.test(paramDate))
-    ? paramDate
-    : mostRecent;
 
-  if (dateStr) {
-    selectDate(dateStr);
+  if (paramYear && /^\d{4}$/.test(paramYear)) {
+    renderYear(paramYear);
   } else {
-    byId('cards').append(element('p', '아직 퀴즈 기록이 없어요.'));
+    const mostRecent = [...records.keys()].sort().pop();
+    const dateStr = (paramDate && /^\d{4}-\d{2}-\d{2}$/.test(paramDate))
+      ? paramDate
+      : mostRecent;
+    if (dateStr) {
+      selectDate(dateStr);
+    } else {
+      byId('cards').append(element('p', '아직 퀴즈 기록이 없어요.'));
+    }
   }
 }
 

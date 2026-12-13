@@ -68,7 +68,8 @@ function yearHeatmap(counts, today) {
   const totalDays = Math.round((todayDate - startDate) / 86400000) + 1;
   const totalWeeks = Math.ceil(totalDays / 7);
 
-  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  // 이모지 1칸 = 전각 2폭 = ASCII 2자 → 월 약어도 정확히 2자로 통일
+  const MONTH_ABBR = ['Ja','Fe','Mr','Ap','My','Jn','Jl','Au','Se','Oc','Nv','Dc'];
   const monthFirstWeek = new Map(); // 'YYYY-MM' -> week index
   const grid = Array.from({length: 7}, () => []);
 
@@ -79,7 +80,8 @@ function yearHeatmap(counts, today) {
     const dow = d % 7;
     const week = Math.floor(d / 7);
     const mk = dateStr.slice(0, 7);
-    if (!monthFirstWeek.has(mk) && dateStr >= year + '-01-01') monthFirstWeek.set(mk, week);
+    // 그 달의 1일이 속한 주(week)를 기록
+    if (dateStr.endsWith('-01') && dateStr >= year + '-01-01') monthFirstWeek.set(mk, week);
     if (dateStr < year + '-01-01') {
       grid[dow].push('　'); // 전각 공백: 이모지와 동폭
     } else {
@@ -89,18 +91,18 @@ function yearHeatmap(counts, today) {
     }
   }
 
-  // 월 헤더 행: 각 열(week)마다 월이 바뀌면 약어 표시
+  // 월 헤더 행: 1일이 있는 열에 2자 약어, 나머지는 2칸 공백
   const PAD = '    '; // 행 레이블 너비(4칸)
   let monthHeader = PAD;
   for (let w = 0; w < totalWeeks; w++) {
     let found = false;
     for (const [mk, fw] of monthFirstWeek) {
       if (fw === w) {
-        monthHeader += MONTHS[parseInt(mk.slice(5,7),10)-1];
+        monthHeader += MONTH_ABBR[parseInt(mk.slice(5,7),10)-1];
         found = true; break;
       }
     }
-    if (!found) monthHeader += '　'; // 전각 공백(이모지 1폭)
+    if (!found) monthHeader += '  '; // 2 ASCII 공백 = 이모지 1폭
   }
 
   // 행 레이블: Mon/Wed/Fri만 표시
