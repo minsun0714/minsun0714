@@ -69,10 +69,9 @@ function yearHeatmap(counts, today) {
   const totalWeeks = Math.ceil(totalDays / 7);
 
   const BASE = 'https://minsun0714.github.io/minsun0714/';
-  // 모든 셀을 <a href>EMOJI</a>로 통일 → 너비가 완전히 동일하게 보장
-  // 월 표시: 1️⃣–9️⃣, 🔟(10월), 🕚(11월), 🕛(12월)
-  const MONTH_EMOJI = ['🌨','🌸','🌱','🌈','🌼','🌧','🌊','🌞','🍁','🎃','🍂','🎄'];
-  const monthFirstWeek = new Map(); // 'YYYY-MM' -> week index
+  // SVG 이미지 링크: <a href><img></a> 구조는 text-decoration 미적용 → 밑줄 없음
+  const RAW = 'https://raw.githubusercontent.com/minsun0714/minsun0714/main/src/heatmap/';
+  const SZ = '11';
   const grid = Array.from({length: 7}, () => []);
 
   for (let d = 0; d < totalDays; d++) {
@@ -80,33 +79,14 @@ function yearHeatmap(counts, today) {
     date.setUTCDate(date.getUTCDate() + d);
     const dateStr = date.toISOString().slice(0, 10);
     const dow = d % 7;
-    const week = Math.floor(d / 7);
-    const mk = dateStr.slice(0, 7);
-    // 그 달의 1일이 속한 주(week) 기록
-    if (dateStr.endsWith('-01') && dateStr >= year + '-01-01') monthFirstWeek.set(mk, week);
-    // 모든 셀 동일 구조: <a href>EMOJI</a> → 연간 범위 밖은 ⬛
     if (dateStr < year + '-01-01') {
-      grid[dow].push(`<a href="${BASE}?date=${dateStr}">⬛</a>`);
+      // 연간 범위 밖: 링크 없는 회색 셀
+      grid[dow].push(`<img src="${RAW}cx.svg" width="${SZ}" height="${SZ}" alt="">`);
     } else {
       const n = counts.get(dateStr) ?? 0;
-      const emoji = n === 0 ? '⬜' : n <= 2 ? '🟩' : n <= 4 ? '💚' : '🌲';
-      grid[dow].push(`<a href="${BASE}?date=${dateStr}">${emoji}</a>`);
+      const level = n === 0 ? 0 : n <= 2 ? 1 : n <= 4 ? 2 : 3;
+      grid[dow].push(`<a href="${BASE}?date=${dateStr}"><img src="${RAW}c${level}.svg" width="${SZ}" height="${SZ}" alt="${n > 0 ? n + '문제' : ''}"></a>`);
     }
-  }
-
-  // 월 헤더 행: 모든 슬롯을 <a href>EMOJI</a>로 통일 → 데이터 셀과 동폭 보장
-  const yearUrl = `${BASE}?year=${year}`;
-  const PAD = '    '; // 행 레이블 너비(4칸)
-  let monthHeader = PAD;
-  for (let w = 0; w < totalWeeks; w++) {
-    let found = false;
-    for (const [mk, fw] of monthFirstWeek) {
-      if (fw === w) {
-        monthHeader += MONTH_EMOJI[parseInt(mk.slice(5,7),10) - 1];
-        found = true; break;
-      }
-    }
-    if (!found) monthHeader += '⬛';
   }
 
   // 행 레이블: Mon/Wed/Fri만 표시
@@ -115,7 +95,7 @@ function yearHeatmap(counts, today) {
     ROW_LABELS[dow] + ' ' + grid[dow].join('')
   );
 
-  const heatmapPre = '<pre>\n' + monthHeader + '\n' + dataRows.join('\n') + '\n</pre>';
+  const heatmapPre = '<pre>\n' + dataRows.join('\n') + '\n</pre>';
 
   // 연도 선택기: 데이터가 있는 연도 목록 (최신순)
   const years = [...new Set([...counts.keys()].map(d => d.slice(0,4)))].sort().reverse();
