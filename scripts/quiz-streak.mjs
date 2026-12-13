@@ -54,39 +54,83 @@ function dayPage(date, rows, count) {
   return lines.join('\n') + '\n';
 }
 
-function profilePreview(month, counts) {
-  const first = new Date(month + '-01T00:00:00Z');
-  const offset = first.getUTCDay();
-  const days = new Date(Date.parse(shiftMonth(month, 1) + '-01') - 86400000).getUTCDate();
-  const dates = Array.from({length: days}, (_, i) => month + '-' + String(i + 1).padStart(2, '0'));
-  const active = dates.filter(date => counts.has(date));
-  const total = active.reduce((sum, date) => sum + counts.get(date), 0);
-  const height = 145 + Math.ceil((days + offset) / 7) * 47;
-  const label = first.getUTCFullYear() + '년 ' + (first.getUTCMonth() + 1) + '월';
-  const svg = [sheet(height, label),
-    '<path d="M25 81H451" stroke="#cbd5e3"/>',
-    `<text x="24" y="37" font-size="15" fill="#506078">${first.getUTCFullYear()}년</text>`,
-    `<text x="22" y="69" font-size="35" font-weight="750">${first.getUTCMonth() + 1}월</text>`,
-    `<text x="452" y="64" text-anchor="end" font-size="17">${active.length}일 동안 ${total}문제</text>`];
-  [...'일월화수목금토'].forEach((name, i) => svg.push(`<text x="${46 + i * 64}" y="112" text-anchor="middle" fill="#53647a" font-size="16">${name}</text>`));
-  dates.forEach((date, i) => {
-    const pos = offset + i;
-    const x = 46 + pos % 7 * 64;
-    const y = 148 + Math.floor(pos / 7) * 47;
-    if (counts.has(date)) {
-      svg.push(`<g transform="translate(${x} ${y - 6}) rotate(-8)"><ellipse rx="23" ry="17" fill="#e7efff"/><path d="M13 -14C-10 -24 -29 -9 -21 8C-13 22 18 18 22 4C26 -8 15 -16 2 -16" fill="none" stroke="#2856b5" stroke-width="2.5" stroke-linecap="round"/></g>`);
-    }
-    svg.push(`<text x="${x}" y="${y}" text-anchor="middle" font-size="19">${i + 1}</text>`);
-  });
-  return svg.concat('</svg>', '').join('\n');
-}
-
 function xml(text) {
   return text.replace(/[&<>"']/g, char => '&#' + char.codePointAt(0) + ';');
 }
 
-function sheet(height, title) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="476" height="${height}" viewBox="0 0 476 ${height}" font-family="system-ui, Malgun Gothic, sans-serif" fill="#21334b"><title>${xml(title)}</title><rect x=".5" y=".5" width="475" height="${height - 1}" rx="14" fill="#fcfdff" stroke="#cbd5e3"/>`;
+function yearHeatmap(counts, today) {
+  const CELL = 11;
+  const STEP = 13;  // cell + 2 px gap
+  const LEFT = 22;  // space for Mon/Wed/Fri labels on the left
+  const TOP  = 26;  // space for month labels above
+
+  // Start from the Sunday 52 full weeks before this week's Sunday
+  const todayDate = new Date(today + 'T00:00:00Z');
+  const todayDay  = todayDate.getUTCDay();  // 0 = Sun … 6 = Sat
+  const startDate = new Date(todayDate);
+  startDate.setUTCDate(startDate.getUTCDate() - todayDay - 52 * 7);
+  // startDate is now always a Sunday
+
+  const totalDays  = Math.round((todayDate - startDate) / 86400000) + 1;
+  const totalWeeks = Math.ceil(totalDays / 7);  // always 53
+
+  const svgWidth  = LEFT + totalWeeks * STEP + 6;
+  const svgHeight = TOP  + 7 * STEP + 6;
+
+  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const colors     = ['#ebedf0','#9be9a8','#40c463','#30a14e','#216e39'];
+
+  function getLevel(n) {
+    if (!n)      return 0;
+    if (n <= 2)  return 1;
+    if (n <= 4)  return 2;
+    if (n <= 6)  return 3;
+    return 4;
+  }
+
+  const parts = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${svgWidth}" height="${svgHeight}" viewBox="0 0 ${svgWidth} ${svgHeight}" font-family="system-ui, Malgun Gothic, sans-serif">`,
+    `<title>${xml('Quiz Activity Heatmap')}</title>`,
+    `<rect x=".5" y=".5" width="${svgWidth - 1}" height="${svgHeight - 1}" rx="8" fill="#fcfdff" stroke="#cbd5e3"/>`,
+  ];
+
+  // Day-of-week labels: Mon(1), Wed(3), Fri(5)
+  for (const [dow, label] of [[1, '월'], [3, '수'], [5, '금']]) {
+    parts.push(`<text x="${LEFT - 3}" y="${TOP + dow * STEP + CELL - 2}" text-anchor="end" font-size="9" fill="#53647a">${label}</text>`);
+  }
+
+  // Build cells and collect the first week column each month appears in
+  const monthFirstWeek = new Map();
+  const cells = [];
+
+  for (let d = 0; d < totalDays; d++) {
+    const date    = new Date(startDate);
+    date.setUTCDate(date.getUTCDate() + d);
+    const dateStr = date.toISOString().slice(0, 10);
+    // startDate is Sunday, so d % 7 === date.getUTCDay() always holds
+    const dow  = d % 7;
+    const week = Math.floor(d / 7);
+
+    const mk = dateStr.slice(0, 7);
+    if (!monthFirstWeek.has(mk)) monthFirstWeek.set(mk, week);
+
+    const count = counts.get(dateStr) ?? 0;
+    const color = colors[getLevel(count)];
+    const x     = LEFT + week * STEP;
+    const y     = TOP  + dow  * STEP;
+    const title = count > 0 ? `${dateStr}: ${count}문제` : dateStr;
+
+    cells.push(`<a href="https://minsun0714.github.io/minsun0714/?date=${dateStr}"><rect x="${x}" y="${y}" width="${CELL}" height="${CELL}" rx="2" fill="${color}"><title>${xml(title)}</title></rect></a>`);
+  }
+
+  // Month labels above the grid
+  for (const [mk, week] of monthFirstWeek) {
+    const monthIdx = parseInt(mk.slice(5, 7), 10) - 1;
+    parts.push(`<text x="${LEFT + week * STEP}" y="${TOP - 6}" font-size="9" fill="#53647a">${monthNames[monthIdx]}</text>`);
+  }
+
+  parts.push(...cells, '</svg>');
+  return parts.join('\n');
 }
 
 function render(readme, rows, counts, today) {
@@ -100,13 +144,8 @@ function render(readme, rows, counts, today) {
     if (month === newest) {
       const section = /<!-- quiz-calendar:start -->[\s\S]*?<!-- quiz-calendar:end -->/;
       if (!section.test(readme)) throw new Error('Quiz calendar section missing from README');
-      const latest = [...counts.keys()].sort().pop();
-      const previewMonth = (latest || today).slice(0, 7);
-      const previewPath = 'quiz/months/' + previewMonth + '.svg';
-      files[previewPath] = profilePreview(previewMonth, counts);
-      const label = previewMonth + ' 퀴즈 달력 열기' + (latest ? ' · 최근 풀이 ' + latest : '');
-      const profile = '## 퀴즈 풀이 달력\n\n[![' + label + '](https://raw.githubusercontent.com/' +
-        repo + '/main/' + previewPath + ')](https://minsun0714.github.io/minsun0714/)';
+      const svgContent = yearHeatmap(counts, today);
+      const profile = '## 퀴즈 풀이 히트맵\n\n' + svgContent;
       files['README.md'] = readme.replace(section, () => [startMarker, profile, endMarker].join('\n'));
     }
   }
