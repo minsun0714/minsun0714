@@ -1,0 +1,42 @@
+/* 카드 목록 진입 애니메이션 */
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+#cards article {
+  animation: card-in 0.18s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #cards article {
+    animation: none;
+  }
+}
+
+/* 번호별 딜레이 (최대 10개 카드까지) */
+#cards article:nth-child(1)  { animation-delay: 0.00s; }
+#cards article:nth-child(2)  { animation-delay: 0.04s; }
+#cards article:nth-child(3)  { animation-delay: 0.08s; }
+#cards article:nth-child(4)  { animation-delay: 0.12s; }
+#cards article:nth-child(5)  { animation-delay: 0.16s; }
+#cards article:nth-child(6)  { animation-delay: 0.20s; }
+#cards article:nth-child(7)  { animation-delay: 0.24s; }
+#cards article:nth-child(8)  { animation-delay: 0.28s; }
+#cards article:nth-child(9)  { animation-delay: 0.32s; }
+#cards article:nth-child(10) { animation-delay: 0.36s; }
+
+/* 빈 날짜 메시지 스타일 */
+#cards > p {
+  color: #627184;
+  font-size: 15px;
+  padding: 24px 0;
+  text-align: center;
+}
+
+/* 카드 호버 효과 */
+#cards article:hover {
+  border-color: #b4c8e8;
+  box-shadow: 0 2px 8px rgba(37, 87, 181, 0.08);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
