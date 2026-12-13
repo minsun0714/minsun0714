@@ -66,7 +66,7 @@ async function load(path) {
   return response.text();
 }
 async function start() {
-  const [events, legacy] = await Promise.all([load('quiz-events.tsv'), load('quiz-days.txt')]);
+  const [events, legacy] = await Promise.all([load('data/quiz-events.tsv'), load('data/quiz-days.txt')]);
   for (const date of legacy.split(/\r?\n/)) add(date.trim(), []);
   for (const line of events.split(/\r?\n/)) {
     const [date,,title,summary,encoded] = line.split('\t');

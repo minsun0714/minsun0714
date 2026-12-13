@@ -53,6 +53,7 @@ function dayPage(date, rows, count) {
   if (count > cards.length) lines.push('', '공개 요약 없이 기록된 퀴즈 ' + (count - cards.length) + '문제');
   return lines.join('\n') + '\n';
 }
+
 function profilePreview(month, counts) {
   const first = new Date(month + '-01T00:00:00Z');
   const offset = first.getUTCDay();
@@ -97,7 +98,7 @@ function render(readme, rows, counts, today) {
     const page = '## 퀴즈 풀이 달력\n\n' + body;
     files['quiz/months/' + month + '.md'] = page + '\n';
     if (month === newest) {
-      const section = /<!-- quiz-calendar:start -->[\s\S]*?<!-- quiz-calendar:end -->|!\[Yearly quiz activity calendar\]\(\.\/quiz-calendar\.svg\)/;
+      const section = /<!-- quiz-calendar:start -->[\s\S]*?<!-- quiz-calendar:end -->/;
       if (!section.test(readme)) throw new Error('Quiz calendar section missing from README');
       const latest = [...counts.keys()].sort().pop();
       const previewMonth = (latest || today).slice(0, 7);
@@ -112,9 +113,10 @@ function render(readme, rows, counts, today) {
   for (const [date, count] of counts) files['quiz/' + date + '.md'] = dayPage(date, rows, count);
   return files;
 }
+
 const [, , id, suppliedDay, title, argument, ...extra] = process.argv;
 // The issuing bot passes the public question exactly as shown, before answers or grading.
-// node quiz-streak.mjs ID YYYY-MM-DD TITLE --body-file question.md  (use - for stdin)
+// node scripts/quiz-streak.mjs ID YYYY-MM-DD TITLE --body-file question.md  (use - for stdin)
 const fileMode = argument === '--body-file';
 if (extra.length !== (fileMode ? 1 : 0)) throw Error('Unexpected arguments; use TITLE --body-file FILE.');
 const body = fileMode ? readFileSync(extra[0] === '-' ? 0 : extra[0], 'utf8') : argument;
@@ -129,34 +131,13 @@ const today = new Intl.DateTimeFormat('en-CA', {
 const day = suppliedDay ?? today;
 if (!/^[0-9a-f]{32}$/.test(id ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(day)
     || new Date(day).toISOString().slice(0, 10) !== day || day > today) {
-  throw new Error('Usage: node quiz-streak.mjs <stable 32 lowercase hex ID> [YYYY-MM-DD in KST]');
+  throw new Error('Usage: node scripts/quiz-streak.mjs <stable 32 lowercase hex ID> [YYYY-MM-DD in KST]');
 }
 
 function gh(args, input) {
   return JSON.parse(execFileSync('gh', ['api', ...args], {
     encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe']
   }));
-}
-
-function calendar(counts, year) {
-  const start = Date.UTC(year, 0, 1);
-  const offset = new Date(start).getUTCDay();
-  const colors = ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39'];
-  const parts = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 758 155" role="img">',
-    '<title>' + year + ' quiz activity</title><rect width="100%" height="100%" fill="white"/>',
-    '<g font-family="sans-serif" fill="#24292f"><text x="4" y="17">' + year + ' quiz activity</text>'];
-  for (let i = 0; start + i * 86400000 < Date.UTC(year + 1, 0, 1); i++) {
-    const d = new Date(start + i * 86400000);
-    const key = d.toISOString().slice(0, 10);
-    const count = counts.get(key) ?? 0;
-    const x = 4 + Math.floor((i + offset) / 7) * 14;
-    const y = 39 + d.getUTCDay() * 14;
-    if (d.getUTCDate() === 1) parts.push('<text x="'+x+'" y="33" font-size="11">'+d.toLocaleString('en', {month:'short',timeZone:'UTC'})+'</text>');
-    parts.push('<rect x="'+x+'" y="'+y+'" width="12" height="12" rx="2" fill="'+colors[Math.min(count,4)]+'"><title>'+key+': '+count+'</title></rect>');
-  }
-  parts.push('<text x="4" y="151" font-size="11">Answered quizzes per day</text>');
-  colors.forEach((color, i) => parts.push('<rect x="'+(145+i*42)+'" y="141" width="12" height="12" fill="'+color+'"/><text x="'+(160+i*42)+'" y="151" font-size="11">'+i+(i===4?'+':'')+'</text>'));
-  return parts.join('\n')+'\n</g></svg>\n';
 }
 
 if (gh(['user']).login !== repo.split('/')[0]) throw new Error('Sign in to gh as the profile owner.');
@@ -168,7 +149,7 @@ for (let attempt = 1; attempt <= 8; attempt++) {
     const entry = tree.find(e => e.path === path);
     return entry ? Buffer.from(gh(['repos/'+repo+'/git/blobs/'+entry.sha]).content, 'base64').toString('utf8') : '';
   }
-  const events = read('quiz-events.tsv');
+  const events = read('data/quiz-events.tsv');
   const rows = events.trim() ? events.trim().split(/\r?\n/).map(line => line.split('\t')) : [];
   const existing = rows.find(row => row[1] === id);
   if (existing && (existing[4] || (!encoded && (existing[2] || !title)))) {
@@ -185,14 +166,12 @@ for (let attempt = 1; attempt <= 8; attempt++) {
   if (!existing) rows.push(row);
   const counts = new Map();
   function count(date) { counts.set(date, (counts.get(date) ?? 0) + 1); }
-  for (const line of read('quiz-days.txt').split(/\r?\n/)) {
+  for (const line of read('data/quiz-days.txt').split(/\r?\n/)) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(line.trim())) count(line.trim());
   }
   rows.forEach(([date]) => count(date));
-  const year = Number(today.slice(0,4));
-  const files = {'quiz-events.tsv': rows.map(row => row.join('\t')).join('\n')+'\n',
-    ...render(read('README.md'), rows, counts, today),
-    'quiz-calendar.svg': calendar(counts, year)};
+  const files = {'data/quiz-events.tsv': rows.map(row => row.join('\t')).join('\n')+'\n',
+    ...render(read('README.md'), rows, counts, today)};
   const input = {branch:{repositoryNameWithOwner:repo,branchName:'main'},expectedHeadOid:head,
     message:{headline:'Record quiz activity for '+day},fileChanges:{additions:Object.entries(files)
       .filter(([path, content]) => {
