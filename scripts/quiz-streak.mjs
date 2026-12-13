@@ -71,7 +71,7 @@ function yearHeatmap(counts, today) {
   const BASE = 'https://minsun0714.github.io/minsun0714/';
   // 모든 셀을 <a href>EMOJI</a>로 통일 → 너비가 완전히 동일하게 보장
   // 월 표시: 1️⃣–9️⃣, 🔟(10월), 🕚(11월), 🕛(12월)
-  const MONTH_EMOJI = ['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟','🕚','🕛'];
+  const MONTH_EMOJI = ['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟','⑪','⑫'];
   const monthFirstWeek = new Map(); // 'YYYY-MM' -> week index
   const grid = Array.from({length: 7}, () => []);
 
