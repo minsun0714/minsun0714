@@ -62,23 +62,26 @@ function yearHeatmap(counts, today) {
   const year = today.slice(0, 4);
   const janFirst = new Date(year + '-01-01T00:00:00Z');
   const todayDate = new Date(today + 'T00:00:00Z');
-
-  // 1월 1일이 포함된 주의 일요일부터 시작
-  const janDow = janFirst.getUTCDay(); // 0=Sun..6=Sat
+  const janDow = janFirst.getUTCDay();
   const startDate = new Date(janFirst);
   startDate.setUTCDate(startDate.getUTCDate() - janDow);
-
   const totalDays = Math.round((todayDate - startDate) / 86400000) + 1;
+  const totalWeeks = Math.ceil(totalDays / 7);
 
-  // grid[dow]: 0=일, 1=월, ..., 6=토
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const monthFirstWeek = new Map(); // 'YYYY-MM' -> week index
   const grid = Array.from({length: 7}, () => []);
+
   for (let d = 0; d < totalDays; d++) {
     const date = new Date(startDate);
     date.setUTCDate(date.getUTCDate() + d);
     const dateStr = date.toISOString().slice(0, 10);
-    const dow = d % 7; // startDate가 일요일이므로 d%7 = getUTCDay()
+    const dow = d % 7;
+    const week = Math.floor(d / 7);
+    const mk = dateStr.slice(0, 7);
+    if (!monthFirstWeek.has(mk) && dateStr >= year + '-01-01') monthFirstWeek.set(mk, week);
     if (dateStr < year + '-01-01') {
-      grid[dow].push('　'); // 1월 1일 이전: 전각 공백(이모지와 동폭)
+      grid[dow].push('　'); // 전각 공백: 이모지와 동폭
     } else {
       const n = counts.get(dateStr) ?? 0;
       const emoji = n === 0 ? '⬜' : n <= 2 ? '🟩' : n <= 4 ? '💚' : '🌲';
@@ -86,9 +89,37 @@ function yearHeatmap(counts, today) {
     }
   }
 
-  // 행 순서: 일(0) 월(1) 화(2) 수(3) 목(4) 금(5) 토(6)
-  const rows = [0,1,2,3,4,5,6].map(dow => grid[dow].join('')).join('\n');
-  return '<pre>\n' + rows + '\n</pre>';
+  // 월 헤더 행: 각 열(week)마다 월이 바뀌면 약어 표시
+  const PAD = '    '; // 행 레이블 너비(4칸)
+  let monthHeader = PAD;
+  for (let w = 0; w < totalWeeks; w++) {
+    let found = false;
+    for (const [mk, fw] of monthFirstWeek) {
+      if (fw === w) {
+        monthHeader += MONTHS[parseInt(mk.slice(5,7),10)-1];
+        found = true; break;
+      }
+    }
+    if (!found) monthHeader += '　'; // 전각 공백(이모지 1폭)
+  }
+
+  // 행 레이블: Mon/Wed/Fri만 표시
+  const ROW_LABELS = ['   ','Mon','   ','Wed','   ','Fri','   '];
+  const dataRows = [0,1,2,3,4,5,6].map(dow =>
+    ROW_LABELS[dow] + ' ' + grid[dow].join('')
+  );
+
+  const heatmapPre = '<pre>\n' + monthHeader + '\n' + dataRows.join('\n') + '\n</pre>';
+
+  // 연도 선택기: 데이터가 있는 연도 목록 (최신순)
+  const years = [...new Set([...counts.keys()].map(d => d.slice(0,4)))].sort().reverse();
+  if (!years.includes(year)) years.unshift(year);
+  const yearLinks = years.map(y =>
+    y === year ? `**${y}**` : `[${y}](https://minsun0714.github.io/minsun0714/?year=${y})`
+  ).join('<br>');
+
+  // 테이블로 히트맵(좌) + 연도(우) 배치
+  return `<table><tr><td>\n\n${heatmapPre}\n\n</td><td valign="top">\n\n${yearLinks}\n\n</td></tr></table>`;
 }
 
 function render(readme, rows, counts, today) {
