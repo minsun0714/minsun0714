@@ -68,8 +68,10 @@ function yearHeatmap(counts, today) {
   const totalDays = Math.round((todayDate - startDate) / 86400000) + 1;
   const totalWeeks = Math.ceil(totalDays / 7);
 
-  // 이모지 1칸 = 전각 2폭 = ASCII 2자 → 월 약어도 정확히 2자로 통일
-  const MONTH_ABBR = ['Ja','Fe','Mr','Ap','My','Jn','Jl','Au','Se','Oc','Nv','Dc'];
+  const BASE = 'https://minsun0714.github.io/minsun0714/';
+  // 모든 셀을 <a href>EMOJI</a>로 통일 → 너비가 완전히 동일하게 보장
+  // 월 표시: 1️⃣–9️⃣, 🔟(10월), 🕚(11월), 🕛(12월)
+  const MONTH_EMOJI = ['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟','🕚','🕛'];
   const monthFirstWeek = new Map(); // 'YYYY-MM' -> week index
   const grid = Array.from({length: 7}, () => []);
 
@@ -80,29 +82,32 @@ function yearHeatmap(counts, today) {
     const dow = d % 7;
     const week = Math.floor(d / 7);
     const mk = dateStr.slice(0, 7);
-    // 그 달의 1일이 속한 주(week)를 기록
+    // 그 달의 1일이 속한 주(week) 기록
     if (dateStr.endsWith('-01') && dateStr >= year + '-01-01') monthFirstWeek.set(mk, week);
+    // 모든 셀 동일 구조: <a href>EMOJI</a> → 연간 범위 밖은 ⬛
     if (dateStr < year + '-01-01') {
-      grid[dow].push('　'); // 전각 공백: 이모지와 동폭
+      grid[dow].push(`<a href="${BASE}?date=${dateStr}">⬛</a>`);
     } else {
       const n = counts.get(dateStr) ?? 0;
       const emoji = n === 0 ? '⬜' : n <= 2 ? '🟩' : n <= 4 ? '💚' : '🌲';
-      grid[dow].push(`<a href="https://minsun0714.github.io/minsun0714/?date=${dateStr}">${emoji}</a>`);
+      grid[dow].push(`<a href="${BASE}?date=${dateStr}">${emoji}</a>`);
     }
   }
 
-  // 월 헤더 행: 1일이 있는 열에 2자 약어, 나머지는 2칸 공백
+  // 월 헤더 행: 모든 슬롯을 <a href>EMOJI</a>로 통일 → 데이터 셀과 동폭 보장
+  const yearUrl = `${BASE}?year=${year}`;
   const PAD = '    '; // 행 레이블 너비(4칸)
   let monthHeader = PAD;
   for (let w = 0; w < totalWeeks; w++) {
     let found = false;
     for (const [mk, fw] of monthFirstWeek) {
       if (fw === w) {
-        monthHeader += MONTH_ABBR[parseInt(mk.slice(5,7),10)-1];
+        const monthIdx = parseInt(mk.slice(5,7),10) - 1;
+        monthHeader += `<a href="${BASE}?date=${year}-${mk.slice(5,7)}-01">${MONTH_EMOJI[monthIdx]}</a>`;
         found = true; break;
       }
     }
-    if (!found) monthHeader += '  '; // 2 ASCII 공백 = 이모지 1폭
+    if (!found) monthHeader += `<a href="${yearUrl}">⬛</a>`;
   }
 
   // 행 레이블: Mon/Wed/Fri만 표시
