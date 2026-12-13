@@ -59,25 +59,35 @@ function xml(text) {
 }
 
 function yearHeatmap(counts, today) {
+  const year = today.slice(0, 4);
+  const janFirst = new Date(year + '-01-01T00:00:00Z');
   const todayDate = new Date(today + 'T00:00:00Z');
-  const startDate = new Date(todayDate);
-  startDate.setUTCDate(startDate.getUTCDate() - todayDate.getUTCDay() - 52 * 7);
+
+  // 1월 1일이 포함된 주의 일요일부터 시작
+  const janDow = janFirst.getUTCDay(); // 0=Sun..6=Sat
+  const startDate = new Date(janFirst);
+  startDate.setUTCDate(startDate.getUTCDate() - janDow);
+
   const totalDays = Math.round((todayDate - startDate) / 86400000) + 1;
 
-  // grid[dow] = array of emoji-link cells for that day-of-week across all weeks
-  // dow: 0=Sun,1=Mon,...,6=Sat
+  // grid[dow]: 0=일, 1=월, ..., 6=토
   const grid = Array.from({length: 7}, () => []);
   for (let d = 0; d < totalDays; d++) {
     const date = new Date(startDate);
     date.setUTCDate(date.getUTCDate() + d);
     const dateStr = date.toISOString().slice(0, 10);
-    const n = counts.get(dateStr) ?? 0;
-    const emoji = n === 0 ? '⬜' : n <= 2 ? '🟩' : n <= 4 ? '💚' : '🌲';
-    grid[d % 7].push(`<a href="https://minsun0714.github.io/minsun0714/?date=${dateStr}">${emoji}</a>`);
+    const dow = d % 7; // startDate가 일요일이므로 d%7 = getUTCDay()
+    if (dateStr < year + '-01-01') {
+      grid[dow].push('　'); // 1월 1일 이전: 전각 공백(이모지와 동폭)
+    } else {
+      const n = counts.get(dateStr) ?? 0;
+      const emoji = n === 0 ? '⬜' : n <= 2 ? '🟩' : n <= 4 ? '💚' : '🌲';
+      grid[dow].push(`<a href="https://minsun0714.github.io/minsun0714/?date=${dateStr}">${emoji}</a>`);
+    }
   }
 
-  // 월(1)화(2)수(3)목(4)금(5)토(6)일(0) 순. <pre>로 감싸 overflow:auto(가로 스크롤) 적용
-  const rows = [1,2,3,4,5,6,0].map(dow => grid[dow].join(' ')).join('\n');
+  // 행 순서: 일(0) 월(1) 화(2) 수(3) 목(4) 금(5) 토(6)
+  const rows = [0,1,2,3,4,5,6].map(dow => grid[dow].join('')).join('\n');
   return '<pre>\n' + rows + '\n</pre>';
 }
 
