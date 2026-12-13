@@ -102,12 +102,11 @@ function yearHeatmap(counts, today) {
     let found = false;
     for (const [mk, fw] of monthFirstWeek) {
       if (fw === w) {
-        const monthIdx = parseInt(mk.slice(5,7),10) - 1;
-        monthHeader += `<a href="${BASE}?date=${year}-${mk.slice(5,7)}-01">${MONTH_EMOJI[monthIdx]}</a>`;
+        monthHeader += MONTH_EMOJI[parseInt(mk.slice(5,7),10) - 1];
         found = true; break;
       }
     }
-    if (!found) monthHeader += `<a href="${yearUrl}">⬛</a>`;
+    if (!found) monthHeader += '⬛';
   }
 
   // 행 레이블: Mon/Wed/Fri만 표시
