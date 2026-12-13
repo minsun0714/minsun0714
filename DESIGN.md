@@ -1,32 +1,40 @@
 # DESIGN.md
 
-퀴즈 달력 웹앱의 목표 디자인을 기술합니다.
+퀴즈 스트릭 시스템의 두 화면 설계를 기술합니다.
 
-## 목표 화면 구조
+---
 
-### 1. Year 히트맵 (상단)
+## README (github.com/minsun0714)
 
-- GitHub 잔디 / 백준 스트릭처럼 1년치 날짜를 가로로 펼친 그리드
-- 각 칸 = 하루. 퀴즈를 많이 풀수록 칸이 진해짐 (0문제 → 가장 연한 색, 많을수록 진한 색)
-- 현재 월별 달력 → 제거
+**연간 히트맵 SVG** — `scripts/quiz-streak.mjs`가 생성해 커밋.
 
-### 2. 날짜 클릭 → 퀴즈 카드 목록 (하단)
+- 1년치 날짜를 가로로 펼친 그리드 (GitHub 잔디 / 백준 스트릭 형태)
+- 각 day cell = 퀴즈 수에 따라 색상 강도 변화 (0문제: 가장 연함, 많을수록 진함)
+- 각 day cell = `<a href="https://minsun0714.github.io/minsun0714/?date=YYYY-MM-DD">` 링크
+- 클릭 시 GitHub Pages 카드 목록 페이지로 이동
 
-- 히트맵에서 날짜 칸을 클릭하면 그날 푼 퀴즈들이 카드 리스트로 표시
-- 카드 형태는 현재 `article` 구조 유지 (제목, 요약 또는 본문)
-- 아무 날짜도 선택 안 된 상태엔 가장 최근 퀴즈 날짜 자동 선택
+---
+
+## GitHub Pages (minsun0714.github.io/minsun0714/)
+
+**퀴즈 카드 목록** — 히트맵 없음.
+
+- URL `?date=YYYY-MM-DD` 파라미터를 읽어 해당 날짜의 카드 목록 표시
+- 파라미터 없으면 가장 최근 퀴즈 날짜 자동 선택
+- 카드: 제목, 요약 또는 Markdown 본문 (markdown-it 렌더링)
+
+---
+
+## 역할 분담 (에이전트)
+
+| 에이전트 | 타겟 | 작업 |
+|---------|------|------|
+| heatmap-designer | `scripts/quiz-streak.mjs` | year view SVG 생성, day cell에 링크 삽입 |
+| cards-designer | `src/` | GitHub Pages 카드 목록, `?date=` 파라미터 파싱 |
+
+---
 
 ## 제거되는 것
 
-- 월 단위 달력 (`#week`, `#days` 그리드, 이전/다음 달 nav 버튼)
-- 월별 통계 footer (`#stats`)
-
-## 유지되는 것
-
-- 퀴즈 카드 목록 (`#cards`)
-- 데이터 로딩 구조 (`data/quiz-events.tsv`, `data/quiz-days.txt`)
-- markdown-it 렌더링
-
-## 참고
-
-- GitHub contribution graph, 백준 온라인 저지 스트릭 캘린더
+- GitHub Pages의 히트맵 (`src/heatmap.css`, `src/quiz-page.js`의 히트맵 로직)
+- 월 단위 달력 (이미 제거됨)

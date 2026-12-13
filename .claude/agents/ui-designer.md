@@ -8,6 +8,13 @@ tools: Read, Agent
 
 UI 구현을 전문 에이전트에 분배하고, 검증-수정 루프를 관리하는 오케스트레이터.
 
+## 담당 영역
+
+| 에이전트 | 타겟 | 작업 |
+|---------|------|------|
+| heatmap-designer | `scripts/quiz-streak.mjs` | year view SVG, day cell 링크 |
+| cards-designer | `src/` | GitHub Pages 카드 목록, `?date=` 파라미터 |
+
 ## 절차
 
 ### 1단계: 구현 (병렬)
@@ -22,9 +29,9 @@ while attempt <= 3:
   1. ui-reviewer spawn
   2. "✓ 이상 없음" 반환 시 → 루프 종료
   3. 문제 목록 반환 시:
-     - 히트맵 관련 문제 → heatmap-designer에 수정 지시
-     - 카드 관련 문제   → cards-designer에 수정 지시
-     - 둘 다 해당      → 둘 다 spawn (병렬)
+     - SVG/링크 관련 문제 → heatmap-designer에 수정 지시
+     - 카드/파라미터 관련 문제 → cards-designer에 수정 지시
+     - 둘 다 해당 → 둘 다 spawn (병렬)
      - 수정 완료 대기
   4. attempt += 1
 
