@@ -156,8 +156,10 @@ function render(readme, rows, counts, today) {
 const [, , id, suppliedDay, title, argument, ...extra] = process.argv;
 // The issuing bot passes the public question exactly as shown, before answers or grading.
 // node scripts/quiz-streak.mjs ID YYYY-MM-DD TITLE --body-file question.md  (use - for stdin)
+// node scripts/quiz-streak.mjs --rerender  (re-render README with existing data, no new entry)
+const rerenderMode = id === '--rerender';
 const fileMode = argument === '--body-file';
-if (extra.length !== (fileMode ? 1 : 0)) throw Error('Unexpected arguments; use TITLE --body-file FILE.');
+if (!rerenderMode && extra.length !== (fileMode ? 1 : 0)) throw Error('Unexpected arguments; use TITLE --body-file FILE.');
 const body = fileMode ? readFileSync(extra[0] === '-' ? 0 : extra[0], 'utf8') : argument;
 if (title !== undefined && (!title.trim() || /[\x00-\x1f\x7f]/.test(title) || !body?.trim())) {
   throw Error('Supply a public title and question text.');
@@ -190,29 +192,33 @@ for (let attempt = 1; attempt <= 8; attempt++) {
   }
   const events = read('data/quiz-events.tsv');
   const rows = events.trim() ? events.trim().split(/\r?\n/).map(line => line.split('\t')) : [];
-  const existing = rows.find(row => row[1] === id);
-  if (existing && (existing[4] || (!encoded && (existing[2] || !title)))) {
-    console.log('Already recorded '+id+' on '+existing[0]+' at '+head);
-    break;
-  }
-
-  const row = existing ?? [day, id];
-  if (title && !row[2]) {
-    row[2] = title.trim();
-    row[3] = fullBody ? '' : body.trim();
-  }
-  if (encoded) row[4] = encoded;
-  if (!existing) rows.push(row);
   const counts = new Map();
   function count(date) { counts.set(date, (counts.get(date) ?? 0) + 1); }
   for (const line of read('data/quiz-days.txt').split(/\r?\n/)) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(line.trim())) count(line.trim());
   }
   rows.forEach(([date]) => count(date));
-  const files = {'data/quiz-events.tsv': rows.map(row => row.join('\t')).join('\n')+'\n',
-    ...render(read('README.md'), rows, counts, today)};
+
+  if (!rerenderMode) {
+    const existing = rows.find(row => row[1] === id);
+    if (existing && (existing[4] || (!encoded && (existing[2] || !title)))) {
+      console.log('Already recorded '+id+' on '+existing[0]+' at '+head);
+      break;
+    }
+    const row = existing ?? [day, id];
+    if (title && !row[2]) {
+      row[2] = title.trim();
+      row[3] = fullBody ? '' : body.trim();
+    }
+    if (encoded) row[4] = encoded;
+    if (!existing) rows.push(row);
+  }
+
+  const baseFiles = rerenderMode ? {} : {'data/quiz-events.tsv': rows.map(row => row.join('\t')).join('\n')+'\n'};
+  const files = {...baseFiles, ...render(read('README.md'), rows, counts, today)};
+  const headline = rerenderMode ? 'Re-render README heatmap' : 'Record quiz activity for '+day;
   const input = {branch:{repositoryNameWithOwner:repo,branchName:'main'},expectedHeadOid:head,
-    message:{headline:'Record quiz activity for '+day},fileChanges:{additions:Object.entries(files)
+    message:{headline},fileChanges:{additions:Object.entries(files)
       .filter(([path, content]) => {
         const blob = createHash('sha1').update('blob ' + Buffer.byteLength(content) + '\0').update(content).digest('hex');
         return tree.find(entry => entry.path === path)?.sha !== blob;
@@ -220,7 +226,7 @@ for (let attempt = 1; attempt <= 8; attempt++) {
       .map(([path, content]) => ({path,contents:Buffer.from(content).toString('base64')}))}};
   try {
     const result = gh(['graphql','--input','-'], JSON.stringify({query:mutation,variables:{input}}));
-    console.log('Recorded '+id+' on '+day+' at '+result.data.createCommitOnBranch.commit.oid);
+    console.log((rerenderMode ? 'Re-rendered README at ' : 'Recorded '+id+' on '+day+' at ')+result.data.createCommitOnBranch.commit.oid);
     break;
   } catch (error) {
     if (attempt === 8 || gh(['repos/'+repo+'/git/ref/heads/main']).object.sha === head) throw error;
