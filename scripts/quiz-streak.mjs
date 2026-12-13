@@ -80,12 +80,11 @@ function yearHeatmap(counts, today) {
     const dateStr = date.toISOString().slice(0, 10);
     const dow = d % 7;
     if (dateStr < year + '-01-01') {
-      // 연간 범위 밖: 링크 없는 회색 셀
-      grid[dow].push(`<img src="${RAW}cx.svg" width="${SZ}" height="${SZ}" alt="">`);
+      grid[dow].push(`<img src="${RAW}cx2.svg" width="${SZ}" height="${SZ}" alt="">`);
     } else {
       const n = counts.get(dateStr) ?? 0;
       const level = n === 0 ? 0 : n <= 2 ? 1 : n <= 4 ? 2 : 3;
-      grid[dow].push(`<a href="${BASE}?date=${dateStr}"><img src="${RAW}c${level}.svg" width="${SZ}" height="${SZ}" alt="${n > 0 ? n + '문제' : ''}"></a>`);
+      grid[dow].push(`<a href="${BASE}?date=${dateStr}"><img src="${RAW}c${level}2.svg" width="${SZ}" height="${SZ}" alt="${n > 0 ? n + '문제' : ''}"></a>`);
     }
   }
 
